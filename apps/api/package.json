@@ -5,15 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "start": "tsx src/server.ts",
+    "start": "node --import tsx src/server.ts",
     "seed": "tsx src/reset.ts",
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
-    "@cubo/core": "*"
+    "@cubo/core": "*",
+    "tsx": "^4.19.0"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
-    "tsx": "^4.19.0"
+    "@types/node": "^22.0.0"
   }
 }

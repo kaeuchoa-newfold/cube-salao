@@ -7,7 +7,7 @@ Plataforma digital do salão CUBO: um site para o cliente agendar e pagar, e um 
 ```
 apps/
   site/    Área do cliente (pública) — http://localhost:5173
-  admin/   Painel administrativo (privado) — http://localhost:5174
+  admin/   Painel administrativo (privado) — http://localhost:5174/admin/
   api/     API REST com dados simulados — http://localhost:3333
 packages/
   core/    Domínio compartilhado: tipos, regras de agenda e pagamento, indicadores
@@ -36,6 +36,38 @@ npm run dev:admin
 
 - Painel: `admin@cubo.com` / `cubo123` (configurável por `CUBO_ADMIN_EMAIL` e `CUBO_ADMIN_PASSWORD`).
 - Os dados ficam em `apps/api/data/db.json`, gerado na primeira execução com cerca de 60 dias de histórico. Para recriá-lo, rode `npm run seed -w @cubo/api`.
+
+## Deploy (um container)
+
+Em produção, um único processo Node atende tudo:
+
+| Caminho   | O quê                                   |
+|-----------|-----------------------------------------|
+| `/`       | Site do cliente (build de `apps/site`)  |
+| `/admin`  | Painel (build de `apps/admin`)          |
+| `/api/*`  | API                                     |
+
+```bash
+npm ci && npm run build   # gera apps/site/dist e apps/admin/dist
+npm start                 # sobe a API servindo os dois builds
+```
+
+Ou com o `Dockerfile` da raiz (`docker build -t cubo . && docker run -p 3333:3333 cubo`). O health check fica em `/api/health`.
+
+### Variáveis de ambiente
+
+| Variável              | Padrão                     | Uso                                                   |
+|-----------------------|----------------------------|-------------------------------------------------------|
+| `PORT`                | `3333`                     | Porta HTTP                                            |
+| `HOST`                | todas as interfaces        | Endereço de escuta                                    |
+| `CUBO_ADMIN_EMAIL`    | `admin@cubo.com`           | Login do painel                                       |
+| `CUBO_ADMIN_PASSWORD` | `cubo123`                  | Senha do painel. **Defina em produção**: sem ela, o log mostra um aviso |
+| `CUBO_DB`             | `apps/api/data/db.json`    | Arquivo de dados. Aponte para um volume persistente   |
+| `CUBO_SITE_DIST`      | `apps/site/dist`           | Build do site                                         |
+| `CUBO_ADMIN_DIST`     | `apps/admin/dist`          | Build do painel                                       |
+| `VITE_SITE_URL`       | `/` (dev: `localhost:5173`) | Link "Ver site" no painel, lido no build             |
+
+Os dados ficam num arquivo JSON. Sem volume em `CUBO_DB` (no container, `/app/apps/api/data`), eles voltam ao seed a cada deploy.
 
 ## Área do cliente (`apps/site`)
 

@@ -1,4 +1,5 @@
 import { createApi } from '@cubo/ui';
+import { BASE } from './env';
 import type { Appointment, Payment, Professional, Service, ServiceCategory } from '@cubo/core';
 
 const TOKEN_KEY = 'cubo:admin-token';
@@ -14,7 +15,7 @@ export const api = createApi({
   onUnauthorized: () => {
     if (session.get()) {
       session.clear();
-      window.location.assign('/login?expirou=1');
+      window.location.assign(`${BASE}login?expirou=1`);
     }
   },
 });

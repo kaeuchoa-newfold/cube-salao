@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Navigate, NavLink, Route, Routes, useNavigate, useSearchParams } from 'react-router-dom';
 import { Button, Logo, TextInput } from '@cubo/ui';
 import { api, session } from './api';
+import { BASE, SITE_URL } from './env';
 import { DataProvider } from './data';
 import { Dashboard } from './pages/Dashboard';
 import { Agenda } from './pages/Agenda';
@@ -43,7 +44,7 @@ function Login({ onLogin }: { onLogin: (token: string) => void }) {
   return (
     <div className="login">
       <div className="login__brand">
-        <Logo href="/login" />
+        <Logo href={`${BASE}login`} />
         <h1>Painel<br />do salão.</h1>
       </div>
       <form className="login__form" onSubmit={submit}>
@@ -70,7 +71,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     <div className={`shell ${open ? 'is-open' : ''}`}>
       <aside className="side">
         <div className="side__top">
-          <Logo href="/" suffix="painel" />
+          <Logo href={BASE} suffix="painel" />
           <button className="side__toggle btn btn--quiet btn--sm" onClick={() => setOpen(!open)} aria-expanded={open} aria-label="Menu">☰</button>
         </div>
         <nav className="side__nav" aria-label="Módulos" onClick={() => setOpen(false)}>
@@ -81,7 +82,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           ))}
         </nav>
         <div className="side__foot">
-          <a href="http://localhost:5173" target="_blank" rel="noreferrer">Ver site ↗</a>
+          <a href={SITE_URL} target="_blank" rel="noreferrer">Ver site ↗</a>
           <button className="linklike" onClick={logout}>Sair</button>
         </div>
       </aside>

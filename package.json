@@ -8,6 +8,7 @@
     "apps/*"
   ],
   "scripts": {
+    "start": "npm run start -w @cubo/api",
     "dev": "npm run dev:api & npm run dev:site & npm run dev:admin & wait",
     "dev:api": "npm run dev -w @cubo/api",
     "dev:site": "npm run dev -w @cubo/site",

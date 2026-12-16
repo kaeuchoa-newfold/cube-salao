@@ -3,6 +3,8 @@ import { HttpError, type Ctx } from './http.ts';
 
 const ADMIN_EMAIL = process.env.CUBO_ADMIN_EMAIL ?? 'admin@cubo.com';
 const ADMIN_PASSWORD = process.env.CUBO_ADMIN_PASSWORD ?? 'cubo123';
+export const usingDefaultCredentials = () => !process.env.CUBO_ADMIN_PASSWORD;
+
 const TTL_MS = 12 * 3600 * 1000;
 const sessions = new Map<string, number>();
 

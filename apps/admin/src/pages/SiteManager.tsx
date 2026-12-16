@@ -4,6 +4,7 @@ import { Badge, Button, ErrorState, Select, Sheet, Skeleton, TextArea, TextInput
 import { api } from '../api';
 import { useData } from '../data';
 import { PageHead } from '../kit';
+import { SITE_URL } from '../env';
 
 type Tab = 'servicos' | 'conteudo' | 'regras';
 
@@ -11,7 +12,7 @@ export function SiteManager() {
   const [tab, setTab] = useState<Tab>('servicos');
   return (
     <div className="pad">
-      <PageHead eyebrow="Gestão do site" title="Site" actions={<a className="btn btn--ghost" href="http://localhost:5173" target="_blank" rel="noreferrer">Abrir site ↗</a>} />
+      <PageHead eyebrow="Gestão do site" title="Site" actions={<a className="btn btn--ghost" href={SITE_URL} target="_blank" rel="noreferrer">Abrir site ↗</a>} />
       <div className="tabs" role="tablist">
         {([['servicos', 'Serviços'], ['conteudo', 'Conteúdo'], ['regras', 'Regras de pagamento']] as [Tab, string][]).map(([k, l]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>{l}</button>

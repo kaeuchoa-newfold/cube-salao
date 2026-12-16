@@ -3,8 +3,12 @@ import { Router } from './http.ts';
 import { load } from './store.ts';
 import { publicRoutes } from './routes-public.ts';
 import { adminRoutes } from './routes-admin.ts';
+import { serveStatic, staticMounts } from './static.ts';
+import { usingDefaultCredentials } from './auth.ts';
 
 const PORT = Number(process.env.PORT ?? 3333);
+// Sem HOST, o Node escuta em todas as interfaces (IPv6 com fallback para IPv4).
+const HOST = process.env.HOST;
 
 load();
 const router = new Router();
@@ -12,6 +16,25 @@ router.get('/api/health', () => ({ ok: true }));
 publicRoutes(router);
 adminRoutes(router);
 
-createServer((req, res) => void router.handle(req, res)).listen(PORT, () => {
-  console.log(`API do CUBO em http://localhost:${PORT}`);
+const server = createServer((req, res) => {
+  const isApi = req.url === '/api' || req.url?.startsWith('/api/');
+  if (!isApi && serveStatic(req, res)) return;
+  void router.handle(req, res);
 });
+
+const onListen = () => {
+  console.log(`CUBO ouvindo na porta ${PORT}`);
+  for (const m of staticMounts()) {
+    console.log(`  ${m.prefix || '/'} → ${m.available ? m.dir : 'build ausente (rode npm run build)'}`);
+  }
+  if (usingDefaultCredentials()) {
+    console.warn('ATENÇÃO: painel com credenciais padrão. Defina CUBO_ADMIN_EMAIL e CUBO_ADMIN_PASSWORD.');
+  }
+};
+if (HOST) server.listen(PORT, HOST, onListen);
+else server.listen(PORT, onListen);
+
+// Encerramento limpo quando a plataforma para o container.
+for (const sig of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(sig, () => server.close(() => process.exit(0)));
+}
