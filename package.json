@@ -1,0 +1,22 @@
+{
+  "name": "cubo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "CUBO — plataforma digital para salão de beleza (site de agendamento + painel administrativo)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev:api & npm run dev:site & npm run dev:admin & wait",
+    "dev:api": "npm run dev -w @cubo/api",
+    "dev:site": "npm run dev -w @cubo/site",
+    "dev:admin": "npm run dev -w @cubo/admin",
+    "build": "npm run build -w @cubo/site && npm run build -w @cubo/admin",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test -w @cubo/core"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
