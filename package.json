@@ -3,6 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "description": "CUBO — plataforma digital para salão de beleza (site de agendamento + painel administrativo)",
+  "engines": {
+    "node": ">=22"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"
