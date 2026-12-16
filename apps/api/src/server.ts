@@ -10,6 +10,9 @@ const PORT = Number(process.env.PORT ?? 3333);
 // Sem HOST, o Node escuta em todas as interfaces (IPv6 com fallback para IPv4).
 const HOST = process.env.HOST;
 
+console.log(
+  `Iniciando CUBO: node ${process.version}, NODE_ENV=${process.env.NODE_ENV ?? '(vazio)'}, PORT=${PORT}, HOST=${HOST || '(todas as interfaces)'}`,
+);
 load();
 const router = new Router();
 router.get('/api/health', () => ({ ok: true }));
@@ -34,7 +37,14 @@ const onListen = () => {
 if (HOST) server.listen(PORT, HOST, onListen);
 else server.listen(PORT, onListen);
 
-// Encerramento limpo quando a plataforma para o container.
+// Encerramento limpo quando a plataforma para o container. O log deixa claro,
+// nos logs da plataforma, que o processo foi parado de fora (e não terminou sozinho).
 for (const sig of ['SIGTERM', 'SIGINT'] as const) {
-  process.on(sig, () => server.close(() => process.exit(0)));
+  process.on(sig, () => {
+    const uptime = Math.round(process.uptime());
+    console.log(`Recebido ${sig} após ${uptime}s no ar; encerrando o servidor.`);
+    server.close(() => process.exit(0));
+  });
 }
+
+process.on('exit', (code) => console.log(`Processo encerrado com código ${code}.`));
