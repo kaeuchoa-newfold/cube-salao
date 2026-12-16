@@ -1,5 +1,5 @@
 import type { Database } from '@cubo/core';
-import { createEmptyDatabase, createSeed } from './seed.ts';
+import { createCatalog, createSeed, fillEmptyCatalog } from './seed.ts';
 import { HttpError } from './http.ts';
 import { fileBackend } from './backend-file.ts';
 import { mysqlBackend, mysqlConfigured } from './backend-mysql.ts';
@@ -34,8 +34,8 @@ let chain: Promise<void> = Promise.resolve();
 
 const isProduction = () => process.env.NODE_ENV === 'production';
 
-/** Produção começa vazia (só o login do admin, que vem do ambiente); desenvolvimento, com demonstração. */
-const initialDatabase = (): Database => (isProduction() ? createEmptyDatabase() : createSeed());
+/** Produção começa só com o catálogo do site (o login do admin vem do ambiente); desenvolvimento, com demonstração. */
+const initialDatabase = (): Database => (isProduction() ? createCatalog() : createSeed());
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -48,13 +48,18 @@ export async function initStore(): Promise<void> {
       sessions = loaded.sessions;
       if (loaded.db) {
         db = loaded.db;
+        if (isProduction() && fillEmptyCatalog(db)) {
+          dirty = true;
+          await flush();
+          console.log(`Catálogo vazio: ${db.services.length} serviços e ${db.professionals.length} profissionais gravados.`);
+        }
       } else {
         db = initialDatabase();
         dirty = true;
         await flush();
         console.log(
           isProduction()
-            ? 'Banco vazio: estrutura inicial gravada, sem dados de demonstração.'
+            ? `Banco vazio: catálogo gravado (${db.services.length} serviços, ${db.professionals.length} profissionais), sem dados de demonstração.`
             : `Banco vazio: dados de demonstração gravados (${db.appointments.length} agendamentos).`,
         );
       }

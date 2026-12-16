@@ -9,6 +9,7 @@ import {
   type PaymentMethod,
   type Professional,
   type Service,
+  type SiteContent,
 } from '@cubo/core';
 
 /** Gerador pseudoaleatório determinístico, para o seed ser reproduzível. */
@@ -52,33 +53,53 @@ const categories = () => [
   { id: 'cat-barba', name: 'Barba' },
 ];
 
+const siteContent = (): SiteContent => ({
+  heroTitle: 'Beleza com forma própria.',
+  heroSubtitle: 'Cabelo, cor, unhas e barba num espaço pensado para o essencial. Agende em menos de um minuto.',
+  aboutTitle: 'Um salão em quatro lados',
+  aboutText:
+    'O CUBO nasceu da ideia de que um bom atendimento tem estrutura: escuta, técnica, cuidado e tempo. Cada serviço é feito por quem é especialista nele, com horário respeitado e produtos escolhidos a dedo.',
+  highlights: [
+    { title: 'Escuta', text: 'Toda visita começa com uma conversa sobre o que você quer — e o que combina com você.' },
+    { title: 'Técnica', text: 'Profissionais especialistas, em formação contínua.' },
+    { title: 'Cuidado', text: 'Produtos veganos e sem amônia sempre que possível.' },
+    { title: 'Tempo', text: 'Horário marcado é horário cumprido. Sem filas, sem encaixes.' },
+  ],
+  address: 'Rua Augusta, 1500 — Consolação, São Paulo',
+  phone: '(11) 3000-0000',
+  instagram: '@cubo.salao',
+  openingHoursText: 'Seg 9h–17h · Ter a Sáb 9h–20h',
+  heroImageUrl: '',
+  paymentPolicy: { allowOnSite: true, depositPercent: 100, cancellationHours: 24 },
+});
+
 /**
- * Banco inicial de produção: sem dados de demonstração. O acesso ao painel vem
- * de CUBO_ADMIN_EMAIL/CUBO_ADMIN_PASSWORD; o resto é cadastrado pelo painel.
+ * Catálogo do site do cliente: textos, serviços e a equipe que os atende (sem
+ * profissional com horário não há horário para agendar, e o painel não cadastra
+ * profissionais). Sem agendamentos, pagamentos nem estoque.
  */
-export function createEmptyDatabase(): Database {
+export function createCatalog(): Database {
   return {
     categories: categories(),
-    services: [],
-    professionals: [],
+    services: structuredClone(services),
+    professionals: structuredClone(professionals),
     appointments: [],
     payments: [],
     products: [],
     stockMovements: [],
-    content: {
-      heroTitle: '',
-      heroSubtitle: '',
-      aboutTitle: '',
-      aboutText: '',
-      highlights: [],
-      address: '',
-      phone: '',
-      instagram: '',
-      openingHoursText: '',
-      heroImageUrl: '',
-      paymentPolicy: { allowOnSite: true, depositPercent: 100, cancellationHours: 24 },
-    },
+    content: siteContent(),
   };
+}
+
+/** Produção: um banco sem serviços nem equipe recebe o catálogo; nada já cadastrado é tocado. */
+export function fillEmptyCatalog(db: Database): boolean {
+  if (db.services.length || db.professionals.length) return false;
+  const catalog = createCatalog();
+  for (const c of catalog.categories) if (!db.categories.some((x) => x.id === c.id)) db.categories.push(c);
+  db.services = catalog.services;
+  db.professionals = catalog.professionals;
+  if (!db.content.heroTitle) db.content = { ...catalog.content, paymentPolicy: db.content.paymentPolicy };
+  return true;
 }
 
 /** Dados de demonstração, só para desenvolvimento. */
@@ -173,24 +194,6 @@ export function createSeed(today = new Date()): Database {
       { id: 'mov-2', productId: 'prd-6', type: 'in', quantity: 12, reason: 'Compra — fornecedor', at: new Date(today.getTime() - 5 * 86400000).toISOString() },
       { id: 'mov-3', productId: 'prd-4', type: 'out', quantity: 3, reason: 'Uso em atendimentos', at: new Date(today.getTime() - 1 * 86400000).toISOString() },
     ],
-    content: {
-      heroTitle: 'Beleza com forma própria.',
-      heroSubtitle: 'Cabelo, cor, unhas e barba num espaço pensado para o essencial. Agende em menos de um minuto.',
-      aboutTitle: 'Um salão em quatro lados',
-      aboutText:
-        'O CUBO nasceu da ideia de que um bom atendimento tem estrutura: escuta, técnica, cuidado e tempo. Cada serviço é feito por quem é especialista nele, com horário respeitado e produtos escolhidos a dedo.',
-      highlights: [
-        { title: 'Escuta', text: 'Toda visita começa com uma conversa sobre o que você quer — e o que combina com você.' },
-        { title: 'Técnica', text: 'Profissionais especialistas, em formação contínua.' },
-        { title: 'Cuidado', text: 'Produtos veganos e sem amônia sempre que possível.' },
-        { title: 'Tempo', text: 'Horário marcado é horário cumprido. Sem filas, sem encaixes.' },
-      ],
-      address: 'Rua Augusta, 1500 — Consolação, São Paulo',
-      phone: '(11) 3000-0000',
-      instagram: '@cubo.salao',
-      openingHoursText: 'Seg 9h–17h · Ter a Sáb 9h–20h',
-      heroImageUrl: '',
-      paymentPolicy: { allowOnSite: true, depositPercent: 100, cancellationHours: 24 },
-    },
+    content: siteContent(),
   };
 }
