@@ -24,7 +24,11 @@ export function createApi(opts: { base?: string; getToken?: () => string | null;
     if (res.status === 401) opts.onUnauthorized?.();
     if (res.status === 204) return undefined as T;
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new ApiError(res.status, data.error ?? 'Erro inesperado');
+    if (!res.ok) {
+      // Sem corpo JSON num 5xx = o proxy do Vite não alcançou a API (ela não está rodando).
+      const fallback = res.status >= 500 ? 'API indisponível. Verifique se ela está rodando (npm run dev:api).' : 'Erro inesperado';
+      throw new ApiError(res.status, data.error ?? fallback);
+    }
     return data as T;
   }
   return {

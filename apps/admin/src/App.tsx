@@ -19,7 +19,7 @@ const NAV = [
   { to: '/site', label: 'Site', key: '06' },
 ];
 
-function Login() {
+function Login({ onLogin }: { onLogin: (token: string) => void }) {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [email, setEmail] = useState('admin@cubo.com');
@@ -32,7 +32,7 @@ function Login() {
     setError('');
     try {
       const r = await api.post<{ token: string }>('/admin/login', { email, password });
-      session.set(r.token);
+      onLogin(r.token);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erro');
@@ -58,13 +58,13 @@ function Login() {
   );
 }
 
-function Shell() {
+function Shell({ onLogout }: { onLogout: () => void }) {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const logout = async () => {
     await api.post('/admin/logout').catch(() => {});
-    session.clear();
-    navigate('/login');
+    onLogout();
+    navigate('/login', { replace: true });
   };
   return (
     <div className={`shell ${open ? 'is-open' : ''}`}>
@@ -103,10 +103,20 @@ function Shell() {
 }
 
 export function App() {
+  // O token fica em estado para que login e logout re-renderizem as rotas protegidas.
+  const [token, setToken] = useState(session.get);
+  const login = (t: string) => {
+    session.set(t);
+    setToken(t);
+  };
+  const logout = () => {
+    session.clear();
+    setToken(null);
+  };
   return (
     <Routes>
-      <Route path="/login" element={session.get() ? <Navigate to="/" replace /> : <Login />} />
-      <Route path="/*" element={session.get() ? <Shell /> : <Navigate to="/login" replace />} />
+      <Route path="/login" element={token ? <Navigate to="/" replace /> : <Login onLogin={login} />} />
+      <Route path="/*" element={token ? <Shell onLogout={logout} /> : <Navigate to="/login" replace />} />
     </Routes>
   );
 }
