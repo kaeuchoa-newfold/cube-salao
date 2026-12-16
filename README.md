@@ -35,7 +35,7 @@ npm run dev:admin
 ```
 
 - Painel: `admin@cubo.com` / `cubo123` (configurável por `CUBO_ADMIN_EMAIL` e `CUBO_ADMIN_PASSWORD`).
-- Sem `DATABASE_URL`, os dados ficam em `apps/api/data/db.json`, gerado na primeira execução com cerca de 60 dias de histórico. Para usar um MySQL local: `DATABASE_URL=mysql://usuário:senha@127.0.0.1:3306/cubo npm run dev:api`.
+- Sem `DATABASE_URL`, os dados ficam em `apps/api/data/db.json`, gerado na primeira execução com cerca de 60 dias de histórico de demonstração. Para usar um MySQL local: `DATABASE_URL=mysql://usuário:senha@127.0.0.1:3306/cubo npm run dev:api`.
 
 ## Deploy (um container)
 
@@ -71,12 +71,12 @@ Ou com o `Dockerfile` da raiz (`docker build -t cubo . && docker run -p 3333:333
 
 ### Persistência
 
-- **Com MySQL** (`DATABASE_URL` ou `DB_HOST` definidos): na subida, a API aplica as migrações (tabela `schema_migrations`) e, se o banco estiver vazio, grava os dados iniciais. Cada entidade é uma tabela com colunas indexadas e o objeto completo em JSON. As sessões do painel também ficam no banco (só o hash do token), então ninguém é deslogado num deploy. A conexão usa TLS e, se o servidor não aceitar, cai para a chave pública do servidor.
+- **Com MySQL** (`DATABASE_URL` ou `DB_HOST` definidos): na subida, a API aplica as migrações (tabela `schema_migrations`) e, se o banco estiver vazio, grava a estrutura inicial. Com `NODE_ENV=production` ela vem sem dados de demonstração: só as categorias; o acesso ao painel vem de `CUBO_ADMIN_EMAIL`/`CUBO_ADMIN_PASSWORD`, e serviços, equipe, estoque e textos do site são cadastrados pelo painel. Fora de produção, grava os dados de demonstração. Cada entidade é uma tabela com colunas indexadas e o objeto completo em JSON. As sessões do painel também ficam no banco (só o hash do token), então ninguém é deslogado num deploy. A conexão usa TLS e, se o servidor não aceitar, cai para a chave pública do servidor.
 - **Sem MySQL**: arquivo JSON em `CUBO_DB`, para desenvolvimento.
 
 O domínio trabalha em memória e grava as mudanças antes de responder cada requisição, numa transação. Por isso, **rode uma única réplica**: duas instâncias teriam estados em memória diferentes.
 
-Para recriar os dados de demonstração (apaga tudo): `npm run seed -w @cubo/api`.
+Para recriar os dados de demonstração (apaga tudo): `npm run seed -w @cubo/api`. O comando é recusado com `NODE_ENV=production`.
 
 ## Área do cliente (`apps/site`)
 

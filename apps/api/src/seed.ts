@@ -42,6 +42,46 @@ const services: Service[] = [
 
 const names = ['Marina Costa', 'Pedro Alves', 'Júlia Ramos', 'Rafael Lima', 'Camila Duarte', 'Lucas Prado', 'Helena Souza', 'Tiago Melo', 'Sofia Cardoso', 'André Batista', 'Larissa Rocha', 'Bruno Faria'];
 
+/**
+ * Categorias fixas: o painel não cria categorias, e todo serviço precisa de uma.
+ */
+const categories = () => [
+  { id: 'cat-cabelo', name: 'Cabelo' },
+  { id: 'cat-cor', name: 'Cor' },
+  { id: 'cat-unhas', name: 'Unhas' },
+  { id: 'cat-barba', name: 'Barba' },
+];
+
+/**
+ * Banco inicial de produção: sem dados de demonstração. O acesso ao painel vem
+ * de CUBO_ADMIN_EMAIL/CUBO_ADMIN_PASSWORD; o resto é cadastrado pelo painel.
+ */
+export function createEmptyDatabase(): Database {
+  return {
+    categories: categories(),
+    services: [],
+    professionals: [],
+    appointments: [],
+    payments: [],
+    products: [],
+    stockMovements: [],
+    content: {
+      heroTitle: '',
+      heroSubtitle: '',
+      aboutTitle: '',
+      aboutText: '',
+      highlights: [],
+      address: '',
+      phone: '',
+      instagram: '',
+      openingHoursText: '',
+      heroImageUrl: '',
+      paymentPolicy: { allowOnSite: true, depositPercent: 100, cancellationHours: 24 },
+    },
+  };
+}
+
+/** Dados de demonstração, só para desenvolvimento. */
 export function createSeed(today = new Date()): Database {
   const rand = rng(42);
   const todayISO = toDateISO(today);
@@ -113,12 +153,7 @@ export function createSeed(today = new Date()): Database {
   }
 
   return {
-    categories: [
-      { id: 'cat-cabelo', name: 'Cabelo' },
-      { id: 'cat-cor', name: 'Cor' },
-      { id: 'cat-unhas', name: 'Unhas' },
-      { id: 'cat-barba', name: 'Barba' },
-    ],
+    categories: categories(),
     services,
     professionals,
     appointments,

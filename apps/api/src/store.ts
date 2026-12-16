@@ -1,5 +1,6 @@
 import type { Database } from '@cubo/core';
-import { createSeed } from './seed.ts';
+import { createEmptyDatabase, createSeed } from './seed.ts';
+import { HttpError } from './http.ts';
 import { fileBackend } from './backend-file.ts';
 import { mysqlBackend, mysqlConfigured } from './backend-mysql.ts';
 
@@ -31,6 +32,11 @@ let sessions = new Map<string, number>();
 let dirty = false;
 let chain: Promise<void> = Promise.resolve();
 
+const isProduction = () => process.env.NODE_ENV === 'production';
+
+/** Produção começa vazia (só o login do admin, que vem do ambiente); desenvolvimento, com demonstração. */
+const initialDatabase = (): Database => (isProduction() ? createEmptyDatabase() : createSeed());
+
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function initStore(): Promise<void> {
@@ -43,10 +49,14 @@ export async function initStore(): Promise<void> {
       if (loaded.db) {
         db = loaded.db;
       } else {
-        db = createSeed();
+        db = initialDatabase();
         dirty = true;
         await flush();
-        console.log(`Banco vazio: dados iniciais gravados (${db.appointments.length} agendamentos).`);
+        console.log(
+          isProduction()
+            ? 'Banco vazio: estrutura inicial gravada, sem dados de demonstração.'
+            : `Banco vazio: dados de demonstração gravados (${db.appointments.length} agendamentos).`,
+        );
       }
       return;
     } catch (err) {
@@ -91,7 +101,9 @@ export async function flush(): Promise<void> {
   }
 }
 
+/** Recria os dados de demonstração. Recusado em produção, onde apagaria os dados reais. */
 export async function reset(): Promise<Database> {
+  if (isProduction()) throw new HttpError(403, 'Reset com dados de demonstração não é permitido com NODE_ENV=production.');
   db = createSeed();
   dirty = true;
   await flush();
