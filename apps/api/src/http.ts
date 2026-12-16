@@ -30,6 +30,8 @@ interface Route {
 /** Roteador mínimo, sem dependências, com parâmetros `:nome`. */
 export class Router {
   private routes: Route[] = [];
+  /** Executado antes de enviar a resposta (ex.: gravar as mudanças no banco). */
+  beforeSend?: () => Promise<void>;
 
   add(method: string, path: string, handler: Handler, guard?: (ctx: Ctx) => void) {
     const keys: string[] = [];
@@ -62,8 +64,11 @@ export class Router {
       const ctx: Ctx = { req, res, params, query: url.searchParams, body: await readBody(req) };
       match.r.guard?.(ctx);
       const result = await match.r.handler(ctx);
+      await this.beforeSend?.();
       send(res, result === undefined ? 204 : 200, result);
     } catch (err) {
+      // Mudanças feitas antes de um erro também precisam ser gravadas.
+      await this.beforeSend?.().catch((e) => console.error('Falha ao gravar após erro:', e));
       if (err instanceof HttpError) send(res, err.status, { error: err.message });
       else {
         console.error(err);

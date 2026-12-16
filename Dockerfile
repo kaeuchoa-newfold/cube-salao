@@ -26,7 +26,7 @@ COPY packages/core packages/core
 COPY apps/api apps/api
 COPY --from=build /app/apps/site/dist apps/site/dist
 COPY --from=build /app/apps/admin/dist apps/admin/dist
-# Dados em JSON: monte um volume aqui para não perder tudo a cada deploy.
+# Só usado sem MySQL (DATABASE_URL/DB_HOST): arquivo JSON de dados.
 RUN mkdir -p /app/apps/api/data && chown -R node:node /app/apps/api/data
 USER node
 ENV PORT=3333

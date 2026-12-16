@@ -1,39 +1,106 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync, existsSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Database } from '@cubo/core';
 import { createSeed } from './seed.ts';
+import { fileBackend } from './backend-file.ts';
+import { mysqlBackend, mysqlConfigured } from './backend-mysql.ts';
 
-const DB_PATH = process.env.CUBO_DB ?? resolve(dirname(fileURLToPath(import.meta.url)), '../data/db.json');
+/**
+ * Persistência. O domínio trabalha num modelo em memória (síncrono); as mudanças
+ * marcadas com persist() são gravadas por flush(), que o servidor chama antes de
+ * responder cada requisição. Assim o cliente só recebe sucesso depois da gravação.
+ *
+ * Backend: MySQL quando DATABASE_URL ou DB_HOST estão definidos; senão, arquivo JSON.
+ * Como o estado fica em memória, rode uma única réplica.
+ */
 
-let db: Database;
-
-export function load(): Database {
-  if (!existsSync(DB_PATH)) {
-    db = createSeed();
-    persist();
-  } else {
-    db = JSON.parse(readFileSync(DB_PATH, 'utf8')) as Database;
-  }
-  return db;
+export interface Snapshot {
+  db: Database;
+  /** Sessões do painel: hash do token → expiração (ms). */
+  sessions: Map<string, number>;
 }
 
-export function reset(): Database {
-  db = createSeed();
-  persist();
-  return db;
+export interface Backend {
+  name: string;
+  load(): Promise<{ db: Database | null; sessions: Map<string, number> }>;
+  save(snapshot: Snapshot): Promise<void>;
+  ping(): Promise<void>;
+}
+
+let backend: Backend;
+let db: Database;
+let sessions = new Map<string, number>();
+let dirty = false;
+let chain: Promise<void> = Promise.resolve();
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+export async function initStore(): Promise<void> {
+  backend = mysqlConfigured() ? mysqlBackend() : fileBackend();
+  console.log(`Persistência: ${backend.name}`);
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const loaded = await backend.load();
+      sessions = loaded.sessions;
+      if (loaded.db) {
+        db = loaded.db;
+      } else {
+        db = createSeed();
+        dirty = true;
+        await flush();
+        console.log(`Banco vazio: dados iniciais gravados (${db.appointments.length} agendamentos).`);
+      }
+      return;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (attempt >= 5) throw new Error(`Não foi possível carregar os dados após ${attempt} tentativas: ${msg}`);
+      console.warn(`Falha ao carregar os dados (tentativa ${attempt}/5): ${msg}. Nova tentativa em ${attempt * 2}s.`);
+      await sleep(attempt * 2000);
+    }
+  }
 }
 
 export function getDb(): Database {
-  return db ?? load();
+  return db;
 }
 
-/** Grava de forma atômica (arquivo temporário + rename). */
+export function getSessions(): Map<string, number> {
+  return sessions;
+}
+
+/** Marca que houve mudança; a gravação acontece no próximo flush(). */
 export function persist(): void {
-  mkdirSync(dirname(DB_PATH), { recursive: true });
-  const tmp = `${DB_PATH}.tmp`;
-  writeFileSync(tmp, JSON.stringify(db, null, 2));
-  renameSync(tmp, DB_PATH);
+  dirty = true;
+}
+
+/** Grava as mudanças pendentes. Gravações ficam em fila, nunca em paralelo. */
+export async function flush(): Promise<void> {
+  if (dirty) {
+    dirty = false;
+    chain = chain.then(() => backend.save({ db, sessions }));
+  }
+  try {
+    await chain;
+  } catch (err) {
+    // Memória e banco divergiram: recarrega o que está gravado e devolve o erro.
+    chain = Promise.resolve();
+    const loaded = await backend.load().catch(() => null);
+    if (loaded?.db) {
+      db = loaded.db;
+      sessions = loaded.sessions;
+    }
+    throw err;
+  }
+}
+
+export async function reset(): Promise<Database> {
+  db = createSeed();
+  dirty = true;
+  await flush();
+  return db;
+}
+
+export async function ping(): Promise<string> {
+  await backend.ping();
+  return backend.name.split(' ')[0];
 }
 
 export function newId(prefix: string): string {

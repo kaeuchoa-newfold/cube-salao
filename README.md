@@ -35,7 +35,7 @@ npm run dev:admin
 ```
 
 - Painel: `admin@cubo.com` / `cubo123` (configurável por `CUBO_ADMIN_EMAIL` e `CUBO_ADMIN_PASSWORD`).
-- Os dados ficam em `apps/api/data/db.json`, gerado na primeira execução com cerca de 60 dias de histórico. Para recriá-lo, rode `npm run seed -w @cubo/api`.
+- Sem `DATABASE_URL`, os dados ficam em `apps/api/data/db.json`, gerado na primeira execução com cerca de 60 dias de histórico. Para usar um MySQL local: `DATABASE_URL=mysql://usuário:senha@127.0.0.1:3306/cubo npm run dev:api`.
 
 ## Deploy (um container)
 
@@ -62,12 +62,21 @@ Ou com o `Dockerfile` da raiz (`docker build -t cubo . && docker run -p 3333:333
 | `HOST`                | todas as interfaces        | Endereço de escuta                                    |
 | `CUBO_ADMIN_EMAIL`    | `admin@cubo.com`           | Login do painel                                       |
 | `CUBO_ADMIN_PASSWORD` | `cubo123`                  | Senha do painel. **Defina em produção**: sem ela, o log mostra um aviso |
-| `CUBO_DB`             | `apps/api/data/db.json`    | Arquivo de dados. Aponte para um volume persistente   |
+| `DATABASE_URL`        | —                          | Conexão MySQL (`mysql://usuário:senha@host:porta/banco`). Injetada pelo painel |
+| `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD` | — | Alternativa à `DATABASE_URL`, usada se ela não existir |
+| `CUBO_DB`             | `apps/api/data/db.json`    | Arquivo JSON usado só quando não há MySQL configurado (desenvolvimento) |
 | `CUBO_SITE_DIST`      | `apps/site/dist`           | Build do site                                         |
 | `CUBO_ADMIN_DIST`     | `apps/admin/dist`          | Build do painel                                       |
 | `VITE_SITE_URL`       | `/` (dev: `localhost:5173`) | Link "Ver site" no painel, lido no build             |
 
-Os dados ficam num arquivo JSON. Sem volume em `CUBO_DB` (no container, `/app/apps/api/data`), eles voltam ao seed a cada deploy.
+### Persistência
+
+- **Com MySQL** (`DATABASE_URL` ou `DB_HOST` definidos): na subida, a API aplica as migrações (tabela `schema_migrations`) e, se o banco estiver vazio, grava os dados iniciais. Cada entidade é uma tabela com colunas indexadas e o objeto completo em JSON. As sessões do painel também ficam no banco (só o hash do token), então ninguém é deslogado num deploy. A conexão usa TLS e, se o servidor não aceitar, cai para a chave pública do servidor.
+- **Sem MySQL**: arquivo JSON em `CUBO_DB`, para desenvolvimento.
+
+O domínio trabalha em memória e grava as mudanças antes de responder cada requisição, numa transação. Por isso, **rode uma única réplica**: duas instâncias teriam estados em memória diferentes.
+
+Para recriar os dados de demonstração (apaga tudo): `npm run seed -w @cubo/api`.
 
 ## Área do cliente (`apps/site`)
 
@@ -98,4 +107,5 @@ Os dados ficam num arquivo JSON. Sem volume em `CUBO_DB` (no container, `/app/ap
 
 1. Integração real com o Mercado Pago (ver `docs/pagamentos.md`).
 2. Notificações por e-mail e WhatsApp (ponto de extensão em `apps/api/src/notify.ts`).
-3. Banco de dados real no lugar do JSON e autenticação com usuários e perfis.
+3. Autenticação com usuários e perfis no lugar do login único do painel.
+4. Consultas direto no MySQL, sem o modelo em memória, para permitir mais de uma réplica.

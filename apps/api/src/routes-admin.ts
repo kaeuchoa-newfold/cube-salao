@@ -37,7 +37,7 @@ export function adminRoutes(r: Router) {
 
   r.post('/api/admin/login', ({ body }) => login(body?.email, body?.password));
   r.post('/api/admin/logout', (ctx) => logout(ctx), A);
-  r.post('/api/admin/reset', () => (reset(), { ok: true }), A);
+  r.post('/api/admin/reset', async () => (await reset(), { ok: true }), A);
 
   r.get('/api/admin/bootstrap', () => {
     const db = getDb();

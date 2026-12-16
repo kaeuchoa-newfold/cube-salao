@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import { Router } from './http.ts';
-import { load } from './store.ts';
+import { flush, initStore, ping } from './store.ts';
 import { publicRoutes } from './routes-public.ts';
 import { adminRoutes } from './routes-admin.ts';
 import { serveStatic, staticMounts } from './static.ts';
@@ -13,9 +13,15 @@ const HOST = process.env.HOST;
 console.log(
   `Iniciando CUBO: node ${process.version}, NODE_ENV=${process.env.NODE_ENV ?? '(vazio)'}, PORT=${PORT}, HOST=${HOST || '(todas as interfaces)'}`,
 );
-load();
+try {
+  await initStore();
+} catch (err) {
+  console.error(err instanceof Error ? err.message : err);
+  process.exit(1);
+}
 const router = new Router();
-router.get('/api/health', () => ({ ok: true }));
+router.beforeSend = flush;
+router.get('/api/health', async () => ({ ok: true, storage: await ping() }));
 publicRoutes(router);
 adminRoutes(router);
 
